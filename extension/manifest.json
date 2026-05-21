@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Homeknock Golf Seat Macro",
+  "version": "1.0.0",
+  "description": "Homeknock 관리자 화면에서 골프 타석 상태 변경을 자동 실행합니다.",
+  "permissions": ["alarms", "notifications", "storage", "tabs", "scripting", "webNavigation"],
+  "host_permissions": ["https://fmweb.homeknockzone.co.kr/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://fmweb.homeknockzone.co.kr/*"],
+      "js": ["content.js"],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options.html",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Golf Seat Macro"
+  }
+}

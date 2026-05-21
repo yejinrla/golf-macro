@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <style>
+      body {
+        min-width: 220px;
+        margin: 0;
+        padding: 12px;
+        font: 13px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      button {
+        width: 100%;
+        margin: 4px 0;
+        padding: 8px 10px;
+      }
+
+      a {
+        display: block;
+        margin-top: 8px;
+      }
+
+      #status {
+        min-height: 18px;
+        margin-top: 8px;
+        color: #555;
+      }
+    </style>
+  </head>
+  <body>
+    <button id="runCurrent">현재 탭에서 실행</button>
+    <button id="runTarget">설정 URL 열고 실행</button>
+    <a href="#" id="options">설정 열기</a>
+    <div id="status"></div>
+    <script src="popup.js"></script>
+  </body>
+</html>

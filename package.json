@@ -1,0 +1,19 @@
+{
+  "name": "golf-seat-maintenance-macro",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "install:browsers": "playwright install chromium",
+    "inspect": "node src/inspect-page.js",
+    "inspect:existing": "node src/inspect-existing-browser.js",
+    "login": "node src/session-login.js",
+    "run": "node src/run.js",
+    "run:after-login": "node src/run.js --interactive-login",
+    "set:lesson": "node src/set-lesson.js",
+    "dry-run": "DRY_RUN=1 node src/run.js"
+  },
+  "dependencies": {
+    "playwright": "^1.53.0"
+  }
+}

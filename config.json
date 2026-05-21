@@ -1,0 +1,29 @@
+{
+  "targetDaysAhead": 30,
+  "timeRange": {
+    "start": "09:00",
+    "end": "10:00"
+  },
+  "saturdayAction": "skip",
+  "actions": {
+    "weekday": "청소점검",
+    "sundayOrHoliday": "예약가능"
+  },
+  "selectors": {
+    "loginSuccess": "text=로그아웃",
+    "loginUrlPattern": "/login",
+    "schedulePageUrl": "https://example.com/admin/schedule",
+    "singleEditButton": "#right-facilities-golf-time .card.golf-time[seq=\"18\"] .btn-golf-time-upd",
+    "drawerStatusSelect": "select#status",
+    "drawerSaveButton": "button#btnSave",
+    "dateInput": "input[name='date']",
+    "searchButton": "button:has-text('조회')",
+    "seatRows": "[data-seat-row]",
+    "seatName": "[data-seat-name]",
+    "timeSlot": "[data-time-slot]",
+    "statusSelect": "select[name='status']",
+    "saveButton": "button:has-text('저장')",
+    "successToast": "text=저장"
+  },
+  "targetSeatNames": []
+}

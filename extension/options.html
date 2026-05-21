@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <title>Homeknock Golf Seat Macro 설정</title>
+    <style>
+      body {
+        max-width: 760px;
+        margin: 32px auto;
+        padding: 0 20px;
+        font: 14px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      label {
+        display: block;
+        margin: 14px 0 6px;
+        font-weight: 600;
+      }
+
+      input {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 8px 10px;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      button {
+        margin-top: 18px;
+        padding: 8px 14px;
+      }
+
+      #status {
+        margin-left: 8px;
+        color: #555;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Homeknock Golf Seat Macro 설정</h1>
+
+    <label>
+      <input id="enabled" type="checkbox">
+      매일 자동 실행
+    </label>
+
+    <label for="targetPageUrl">대상 화면 URL</label>
+    <input id="targetPageUrl" type="url">
+
+    <div class="row">
+      <div>
+        <label for="runHour">실행 시각 Hour</label>
+        <input id="runHour" type="number" min="0" max="23">
+      </div>
+      <div>
+        <label for="runMinute">실행 시각 Minute</label>
+        <input id="runMinute" type="number" min="0" max="59">
+      </div>
+    </div>
+
+    <label for="targetSeq">대상 회차 seq</label>
+    <input id="targetSeq">
+
+    <label for="editButtonSelector">수정 버튼 selector</label>
+    <input id="editButtonSelector">
+
+    <label for="editButtonRootSelector">수정 버튼 검색 범위 selector</label>
+    <input id="editButtonRootSelector">
+
+    <div class="row">
+      <div>
+        <label for="editButtonText">수정 버튼 텍스트</label>
+        <input id="editButtonText">
+      </div>
+      <div>
+        <label for="editButtonIndex">몇 번째 수정 버튼</label>
+        <input id="editButtonIndex" type="number" min="1">
+      </div>
+    </div>
+
+    <label for="statusSelector">상태 select selector</label>
+    <input id="statusSelector">
+
+    <label for="statusValue">상태 값</label>
+    <input id="statusValue">
+
+    <div class="row">
+      <div>
+        <label for="normalStatusValue">정상 상태 값</label>
+        <input id="normalStatusValue">
+      </div>
+      <div>
+        <label for="inspectionStatusValue">점검 상태 값</label>
+        <input id="inspectionStatusValue">
+      </div>
+    </div>
+
+    <label for="saveButtonSelector">저장 버튼 selector</label>
+    <input id="saveButtonSelector">
+
+    <button id="save">저장</button>
+    <span id="status"></span>
+
+    <script src="defaults.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>
