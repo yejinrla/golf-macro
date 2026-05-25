@@ -1,10 +1,30 @@
 importScripts("defaults.js");
 
 const ALARM_NAME = "daily-golf-seat-macro";
+const HOMEKNOCK_ORIGIN = "https://fmweb.homeknockzone.co.kr";
+const SCHEDULE_PRESET_VERSION = "2026-05-25-1425-home";
 
 chrome.runtime.onInstalled.addListener(async () => {
-  const existing = await chrome.storage.sync.get(DEFAULT_SETTINGS);
-  await chrome.storage.sync.set({ ...DEFAULT_SETTINGS, ...existing });
+  const existing = await chrome.storage.sync.get({
+    ...DEFAULT_SETTINGS,
+    schedulePresetVersion: ""
+  });
+  const shouldApplySchedulePreset = existing.schedulePresetVersion !== SCHEDULE_PRESET_VERSION;
+  const targetPageUrl = normalizeTargetPageUrl(existing.targetPageUrl);
+
+  await chrome.storage.sync.set({
+    ...DEFAULT_SETTINGS,
+    ...existing,
+    targetPageUrl,
+    ...(shouldApplySchedulePreset
+      ? {
+          enabled: true,
+          runHour: 14,
+          runMinute: 25,
+          schedulePresetVersion: SCHEDULE_PRESET_VERSION
+        }
+      : {})
+  });
   await scheduleNextRun();
 });
 
@@ -78,9 +98,38 @@ function getNextRun(hour, minute) {
 }
 
 async function openAndRun(settings) {
-  const tab = await chrome.tabs.create({ url: settings.targetPageUrl, active: true });
+  const tab = await findReusableHomeknockTab() || await chrome.tabs.create({
+    url: normalizeTargetPageUrl(settings.targetPageUrl),
+    active: true
+  });
+  await chrome.tabs.update(tab.id, { active: true }).catch(() => {});
   await waitForTabLoaded(tab.id);
   await sendRunMessage(tab.id);
+}
+
+async function findReusableHomeknockTab() {
+  const tabs = await chrome.tabs.query({ url: `${HOMEKNOCK_ORIGIN}/*` });
+  return tabs.find((tab) => tab.id && !isLoginUrl(tab.url)) || null;
+}
+
+function normalizeTargetPageUrl(url) {
+  try {
+    const parsed = new URL(url || DEFAULT_SETTINGS.targetPageUrl);
+    if (parsed.origin !== HOMEKNOCK_ORIGIN || isLoginUrl(parsed.href)) {
+      return `${HOMEKNOCK_ORIGIN}/`;
+    }
+    return parsed.href;
+  } catch {
+    return `${HOMEKNOCK_ORIGIN}/`;
+  }
+}
+
+function isLoginUrl(url) {
+  try {
+    return new URL(url).pathname.toLowerCase().includes("/login");
+  } catch {
+    return false;
+  }
 }
 
 async function runInCurrentTab() {
@@ -317,19 +366,29 @@ function isFridayOrWeekend() {
 
 function waitForTabLoaded(tabId) {
   return new Promise((resolve, reject) => {
+    let settled = false;
+
     const timeout = setTimeout(() => {
-      chrome.tabs.onUpdated.removeListener(listener);
-      reject(new Error("페이지 로딩 대기 시간이 초과되었습니다."));
+      finish(() => reject(new Error("페이지 로딩 대기 시간이 초과되었습니다.")));
     }, 30000);
 
     const listener = (updatedTabId, changeInfo) => {
       if (updatedTabId === tabId && changeInfo.status === "complete") {
-        clearTimeout(timeout);
-        chrome.tabs.onUpdated.removeListener(listener);
-        resolve();
+        finish(resolve);
       }
     };
 
+    function finish(callback) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      chrome.tabs.onUpdated.removeListener(listener);
+      callback();
+    }
+
     chrome.tabs.onUpdated.addListener(listener);
+    chrome.tabs.get(tabId).then((tab) => {
+      if (tab.status === "complete") finish(resolve);
+    }).catch(() => {});
   });
 }

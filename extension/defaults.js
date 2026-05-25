@@ -1,8 +1,8 @@
 const DEFAULT_SETTINGS = {
-  enabled: false,
-  targetPageUrl: "https://fmweb.homeknockzone.co.kr/login",
-  runHour: 8,
-  runMinute: 30,
+  enabled: true,
+  targetPageUrl: "https://fmweb.homeknockzone.co.kr/",
+  runHour: 14,
+  runMinute: 25,
   targetSeq: "5",
   editButtonSelector: '#right-facilities-golf-time .card.golf-time[seq="5"] .btn-golf-time-upd',
   editButtonRootSelector: "#right-facilities-golf-time .golf-time-list",
