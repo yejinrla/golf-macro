@@ -38,6 +38,12 @@
         margin-left: 8px;
         color: #555;
       }
+
+      .help {
+        margin: 6px 0 0;
+        color: #666;
+        font-size: 12px;
+      }
     </style>
   </head>
   <body>
@@ -61,6 +67,10 @@
         <input id="runMinute" type="number" min="0" max="59">
       </div>
     </div>
+
+    <label for="sessionRefreshMinutes">로그인 유지 새로고침 간격 (분)</label>
+    <input id="sessionRefreshMinutes" type="number" min="5" max="1440" step="5">
+    <p class="help">Homeknock 탭을 새로고침하는 간격입니다. 기본값 150분(2시간 30분).</p>
 
     <label for="targetSeq">대상 회차 seq</label>
     <input id="targetSeq">

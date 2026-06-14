@@ -1,8 +1,12 @@
 importScripts("defaults.js");
 
 const ALARM_NAME = "daily-golf-seat-macro";
+const SESSION_REFRESH_ALARM_NAME = "homeknock-session-refresh";
+const MIN_SESSION_REFRESH_MINUTES = 5;
+const MAX_SESSION_REFRESH_MINUTES = 1440;
 const HOMEKNOCK_ORIGIN = "https://fmweb.homeknockzone.co.kr";
 const SCHEDULE_PRESET_VERSION = "2026-05-25-1425-home";
+let macroRunning = false;
 
 chrome.runtime.onInstalled.addListener(async () => {
   const existing = await chrome.storage.sync.get({
@@ -26,25 +30,39 @@ chrome.runtime.onInstalled.addListener(async () => {
       : {})
   });
   await scheduleNextRun();
+  await ensureSessionRefreshAlarm();
 });
 
-chrome.runtime.onStartup.addListener(scheduleNextRun);
+chrome.runtime.onStartup.addListener(async () => {
+  await scheduleNextRun();
+  await ensureSessionRefreshAlarm();
+});
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === "sync" && (changes.enabled || changes.runHour || changes.runMinute)) {
     scheduleNextRun();
   }
+  if (areaName === "sync" && changes.sessionRefreshMinutes) {
+    ensureSessionRefreshAlarm();
+  }
 });
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name === SESSION_REFRESH_ALARM_NAME) {
+    await refreshHomeknockSession();
+    return;
+  }
+
   if (alarm.name !== ALARM_NAME) return;
 
   const settings = await chrome.storage.sync.get(DEFAULT_SETTINGS);
-  if (settings.enabled) {
-    await openAndRun(settings);
+  try {
+    if (settings.enabled) {
+      await runWithMacroLock(() => openAndRun(settings));
+    }
+  } finally {
+    await scheduleNextRun();
   }
-
-  await scheduleNextRun();
 });
 
 chrome.runtime.onMessage.addListener((message) => {
@@ -62,15 +80,17 @@ chrome.runtime.onMessage.addListener((message) => {
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type === "RUN_NOW") {
-    chrome.storage.sync.get(DEFAULT_SETTINGS).then(openAndRun).then(
-      () => sendResponse({ ok: true }),
-      (error) => sendResponse({ ok: false, error: error.message })
-    );
+    chrome.storage.sync.get(DEFAULT_SETTINGS)
+      .then((settings) => runWithMacroLock(() => openAndRun(settings)))
+      .then(
+        () => sendResponse({ ok: true }),
+        (error) => sendResponse({ ok: false, error: error.message })
+      );
     return true;
   }
 
   if (message?.type === "RUN_IN_CURRENT_TAB") {
-    runInCurrentTab().then(
+    runWithMacroLock(runInCurrentTab).then(
       () => sendResponse({ ok: true }),
       (error) => sendResponse({ ok: false, error: error.message })
     );
@@ -87,6 +107,51 @@ async function scheduleNextRun() {
 
   const next = getNextRun(settings.runHour, settings.runMinute);
   await chrome.alarms.create(ALARM_NAME, { when: next.getTime() });
+}
+
+async function ensureSessionRefreshAlarm() {
+  const settings = await chrome.storage.sync.get(DEFAULT_SETTINGS);
+  const refreshMinutes = normalizeSessionRefreshMinutes(settings.sessionRefreshMinutes);
+  const existing = await chrome.alarms.get(SESSION_REFRESH_ALARM_NAME);
+  if (existing?.periodInMinutes === refreshMinutes) return;
+  if (existing) {
+    await chrome.alarms.clear(SESSION_REFRESH_ALARM_NAME);
+  }
+
+  await chrome.alarms.create(SESSION_REFRESH_ALARM_NAME, {
+    delayInMinutes: refreshMinutes,
+    periodInMinutes: refreshMinutes
+  });
+}
+
+function normalizeSessionRefreshMinutes(value) {
+  const minutes = Math.round(Number(value));
+  if (!Number.isFinite(minutes)) return DEFAULT_SETTINGS.sessionRefreshMinutes;
+  return Math.min(MAX_SESSION_REFRESH_MINUTES, Math.max(MIN_SESSION_REFRESH_MINUTES, minutes));
+}
+
+async function refreshHomeknockSession() {
+  if (macroRunning) return;
+
+  const tabs = await chrome.tabs.query({ url: `${HOMEKNOCK_ORIGIN}/*` });
+  const candidates = tabs.filter((tab) => tab.id && !isLoginUrl(tab.url));
+  const tab = candidates.find((candidate) => !candidate.active) || candidates[0];
+  if (!tab?.id) return;
+
+  await chrome.tabs.reload(tab.id).catch(() => {});
+}
+
+async function runWithMacroLock(callback) {
+  if (macroRunning) {
+    throw new Error("매크로가 이미 실행 중입니다.");
+  }
+
+  macroRunning = true;
+  try {
+    return await callback();
+  } finally {
+    macroRunning = false;
+  }
 }
 
 function getNextRun(hour, minute) {

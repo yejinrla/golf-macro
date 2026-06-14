@@ -3,6 +3,7 @@ const fields = [
   "targetPageUrl",
   "runHour",
   "runMinute",
+  "sessionRefreshMinutes",
   "targetSeq",
   "editButtonSelector",
   "editButtonRootSelector",
@@ -35,7 +36,13 @@ async function save() {
   for (const field of fields) {
     const input = document.querySelector(`#${field}`);
     if (input.type === "checkbox") settings[field] = input.checked;
-    else if (input.type === "number") settings[field] = Number(input.value);
+    else if (input.type === "number") {
+      const value = Number(input.value);
+      const min = input.min === "" ? Number.NEGATIVE_INFINITY : Number(input.min);
+      const max = input.max === "" ? Number.POSITIVE_INFINITY : Number(input.max);
+      settings[field] = Math.min(max, Math.max(min, value));
+      input.value = settings[field];
+    }
     else settings[field] = input.value;
   }
 
